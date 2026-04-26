@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Soleil — Your Comfort Companion 🌸</title>
+
+<!-- Google Fonts: Cormorant Garamond (display) + DM Sans (body) -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@200;300;400&display=swap" rel="stylesheet"/>
+
+<!-- face-api.js for smile detection -->
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root {
+  --rose-deep:   #c2657a;
+  --rose:        #e8a0b0;
+  --blush:       #fde8ee;
+  --blush-light: #fff5f8;
+  --lavender:    #d6c9f0;
+  --lilac:       #b5a3d8;
+  --cream:       #fdf6f0;
+  --peach:       #f5d6c8;
+  --text:        #4a2d38;
+  --text-mid:    #7a5062;
+  --text-soft:   #b08898;
+  --white:       #ffffff;
+  --glass:       rgba(255,255,255,0.58);
+  --glass-b:     rgba(255,255,255,0.78);
+  --shadow-sm:   0 4px 20px rgba(180,100,130,0.12);
+  --shadow-md:   0 10px 48px rgba(180,100,130,0.18);
+  --shadow-lg:   0 20px 80px rgba(180,100,130,0.24);
+  --glow:        rgba(232,160,176,0.4);
+  --r:           20px;
+  --r-lg:        36px;
+  --ease:        cubic-bezier(.4,0,.2,1);
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  min-height: 100vh;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 300;
+  color: var(--text);
+  background: #fdeef4;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* Custom cursor */
+*, *::before, *::after { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='4' fill='%23e8a0b0' opacity='0.8'/%3E%3C/svg%3E") 12 12, auto; }
+button, input, textarea, a { cursor: pointer; }
+
+/* ============================================================
+   ANIMATED MESH BACKGROUND
+   ============================================================ */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(253,226,238,0.9) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 20%, rgba(214,201,240,0.7) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 60% at 60% 90%, rgba(245,214,200,0.6) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 40% at 10% 80%, rgba(232,160,176,0.4) 0%, transparent 50%),
+    linear-gradient(160deg, #fdeef4 0%, #f5edfb 40%, #fdf0e8 100%);
+  animation: meshShift 20s ease-in-out infinite alternate;
+}
+
+@keyframes meshShift {
+  0%   { filter: hue-rotate(0deg); }
+  50%  { filter: hue-rotate(8deg); }
+  100% { filter: hue-rotate(-5deg); }
+}
+
+/* Grain texture overlay */
+body::after {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+
+/* ============================================================
+   PARTICLE CANVAS
+   ============================================================ */
+#particle-canvas {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+.app {
+  position: relative;
+  z-index: 2;
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 32px 20px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ============================================================
+   GLASS CARD
+   ============================================================ */
+.card {
+  background: var(--glass);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1.5px solid var(--glass-b);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+  padding: 30px 28px;
+  transition: box-shadow 0.5s var(--ease), transform 0.3s var(--ease);
+  animation: cardIn 0.6s var(--ease) both;
+}
+
+.card:hover { box-shadow: var(--shadow-lg); }
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+.header {
+  text-align: center;
+  padding: 44px 28px 36px;
+  animation-delay: 0.05s;
+}
+
+.logo-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(232,160,176,0.3), rgba(214,201,240,0.3));
+  border: 1.5px solid rgba(232,160,176,0.4);
+  font-size: 2rem;
+  margin-bottom: 18px;
+  animation: float 4s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50%       { transform: translateY(-12px) rotate(3deg); }
+}
+
+.header-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 300;
+  font-style: italic;
+  color: var(--text);
+  letter-spacing: -.01em;
+  line-height: 1.15;
+  margin-bottom: 12px;
+}
+
+.header-sub {
+  color: var(--text-soft);
+  font-size: .95rem;
+  font-weight: 300;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   TWO-COLUMN MIDDLE ROW
+   ============================================================ */
+.mid-row {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+@media (max-width: 700px) {
+  .mid-row { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   CAMERA CARD
+   ============================================================ */
+.camera-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  animation-delay: 0.1s;
+}
+
+.camera-frame {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  aspect-ratio: 4/3;
+  border-radius: 28px;
+  overflow: hidden;
+  border: 2px solid rgba(232,160,176,0.5);
+  box-shadow: 0 0 0 0 var(--glow), var(--shadow-sm);
+  transition: box-shadow 0.7s ease, border-color 0.5s ease;
+  background: linear-gradient(135deg, var(--blush), var(--lavender));
+}
+
+.camera-frame.smile-glow {
+  border-color: var(--rose-deep);
+  box-shadow:
+    0 0 0 6px rgba(232,160,176,0.25),
+    0 0 40px 12px rgba(232,160,176,0.3),
+    var(--shadow-md);
+}
+
+#video {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  display: block;
+}
+
+#face-canvas {
+  position: absolute; inset: 0;
+  transform: scaleX(-1);
+  pointer-events: none;
+}
+
+.cam-placeholder {
+  position: absolute; inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-soft);
+  font-size: .85rem;
+  text-align: center;
+  padding: 20px;
+}
+
+.cam-placeholder .placeholder-icon { font-size: 2.5rem; opacity: .5; }
+
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .8rem;
+  color: var(--text-soft);
+  padding: 7px 16px;
+  background: rgba(255,255,255,0.65);
+  border-radius: 999px;
+  border: 1px solid var(--glass-b);
+  box-shadow: var(--shadow-sm);
+  transition: all 0.4s var(--ease);
+  max-width: 240px;
+  text-align: center;
+}
+
+.dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: background 0.4s, box-shadow 0.4s;
+  background: #d0c0c8;
+}
+
+.dot.green  { background: #81c784; box-shadow: 0 0 6px #81c784; }
+.dot.pink   { background: #f06292; box-shadow: 0 0 8px rgba(240,98,146,0.6); }
+.dot.amber  { background: #ffb74d; box-shadow: 0 0 6px #ffb74d; }
+
+.smile-meter {
+  width: 100%;
+  max-width: 280px;
+  height: 6px;
+  background: rgba(200,170,185,0.2);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(232,160,176,0.2);
+}
+
+.smile-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--rose), var(--rose-deep));
+  transition: width 0.3s ease;
+  width: 0%;
+}
+
+.cam-permission-btn {
+  width: 100%;
+  max-width: 280px;
+  padding: 12px 24px;
+  border: 1.5px solid rgba(232,160,176,0.5);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(232,160,176,0.15), rgba(214,201,240,0.15));
+  color: var(--text-mid);
+  font-family: 'DM Sans', sans-serif;
+  font-size: .875rem;
+  font-weight: 300;
+  cursor: pointer;
+  transition: all 0.3s var(--ease);
+  backdrop-filter: blur(8px);
+}
+
+.cam-permission-btn:hover {
+  background: linear-gradient(135deg, rgba(232,160,176,0.3), rgba(214,201,240,0.3));
+  border-color: var(--rose);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ============================================================
+   CHAT CARD
+   ============================================================ */
+.chat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation-delay: 0.15s;
+}
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(232,160,176,0.2);
+}
+
+.chat-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.3rem;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.ai-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(181,163,216,0.2), rgba(232,160,176,0.2));
+  border: 1px solid rgba(181,163,216,0.35);
+  font-size: .72rem;
+  color: var(--lilac);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  font-weight: 400;
+}
+
+.ai-badge::before {
+  content: '✦';
+  font-size: .6rem;
+}
+
+/* Messages */
+.chat-messages {
+  min-height: 220px;
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 6px;
+  scroll-behavior: smooth;
+}
+
+.chat-messages::-webkit-scrollbar { width: 3px; }
+.chat-messages::-webkit-scrollbar-track { background: transparent; }
+.chat-messages::-webkit-scrollbar-thumb {
+  background: linear-gradient(var(--rose), var(--lavender));
+  border-radius: 3px;
+}
+
+.msg {
+  max-width: 85%;
+  padding: 11px 17px;
+  border-radius: 20px;
+  font-size: .875rem;
+  line-height: 1.6;
+  animation: msgFade 0.35s var(--ease) both;
+}
+
+@keyframes msgFade {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to   { opacity: 1; transform: none scale(1); }
+}
+
+.msg.bot {
+  background: linear-gradient(135deg, rgba(253,232,238,0.7), rgba(214,201,240,0.4));
+  border: 1px solid rgba(232,160,176,0.25);
+  border-bottom-left-radius: 4px;
+  align-self: flex-start;
+  color: var(--text);
+}
+
+.msg.user {
+  background: linear-gradient(135deg, rgba(181,163,216,0.3), rgba(232,160,176,0.25));
+  border: 1px solid rgba(181,163,216,0.35);
+  border-bottom-right-radius: 4px;
+  align-self: flex-end;
+  color: var(--text);
+}
+
+.msg.system {
+  align-self: center;
+  font-size: .73rem;
+  color: var(--text-soft);
+  background: rgba(255,255,255,0.45);
+  border-radius: 999px;
+  padding: 4px 14px;
+  border: 1px solid rgba(232,160,176,0.2);
+}
+
+/* Typing indicator */
+.typing-indicator {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 12px 18px;
+  background: linear-gradient(135deg, rgba(253,232,238,0.7), rgba(214,201,240,0.4));
+  border: 1px solid rgba(232,160,176,0.25);
+  border-radius: 20px 20px 20px 4px;
+  align-self: flex-start;
+}
+
+.typing-indicator span {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--rose);
+  animation: typeBounce 1.1s ease-in-out infinite;
+}
+
+.typing-indicator span:nth-child(2) { animation-delay: .18s; }
+.typing-indicator span:nth-child(3) { animation-delay: .36s; }
+
+@keyframes typeBounce {
+  0%,80%,100% { transform: translateY(0); opacity: .4; }
+  40%         { transform: translateY(-6px); opacity: 1; }
+}
+
+/* Input row */
+.input-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.chat-input {
+  flex: 1;
+  border: 1.5px solid rgba(232,160,176,0.35);
+  border-radius: 999px;
+  padding: 11px 20px;
+  font-size: .875rem;
+  background: rgba(255,255,255,0.7);
+  color: var(--text);
+  outline: none;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 300;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.chat-input:focus {
+  border-color: var(--rose);
+  box-shadow: 0 0 0 3px rgba(232,160,176,0.18);
+}
+
+.chat-input::placeholder { color: var(--text-soft); }
+
+.send-btn {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, var(--rose), var(--lilac));
+  color: white;
+  font-size: 1rem;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(181,163,216,0.4);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.send-btn:hover { transform: scale(1.1) rotate(15deg); box-shadow: 0 6px 20px rgba(181,163,216,0.55); }
+.send-btn:active { transform: scale(0.93); }
+
+/* ============================================================
+   ACTION BUTTONS ROW
+   ============================================================ */
+.actions-card {
+  animation-delay: 0.2s;
+}
+
+.actions-card h2 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.2rem;
+  font-style: italic;
+  font-weight: 400;
+  margin-bottom: 18px;
+  color: var(--text);
+}
+
+.actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 14px;
+  border: 1.5px solid rgba(255,255,255,0.75);
+  border-radius: 22px;
+  background: rgba(255,255,255,0.45);
+  backdrop-filter: blur(10px);
+  color: var(--text-mid);
+  font-family: 'DM Sans', sans-serif;
+  font-size: .82rem;
+  font-weight: 300;
+  letter-spacing: .02em;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s var(--ease);
+}
+
+.action-btn::before {
+  content: '';
+  position: absolute; inset: 0;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.action-btn.rose::before   { background: linear-gradient(135deg,rgba(232,160,176,.18),rgba(253,232,238,.18)); }
+.action-btn.violet::before { background: linear-gradient(135deg,rgba(181,163,216,.2),rgba(214,201,240,.18)); }
+.action-btn.peach::before  { background: linear-gradient(135deg,rgba(245,214,200,.25),rgba(253,232,238,.18)); }
+.action-btn.teal::before   { background: linear-gradient(135deg,rgba(178,223,219,.2),rgba(214,201,240,.15)); }
+.action-btn.gold::before   { background: linear-gradient(135deg,rgba(255,224,130,.18),rgba(253,232,238,.15)); }
+
+.action-btn:hover::before { opacity: 1; }
+.action-btn:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 28px rgba(180,120,150,0.18);
+  border-color: rgba(232,160,176,0.5);
+}
+.action-btn:active { transform: translateY(-1px); }
+
+.action-btn .aicon { font-size: 1.8rem; }
+.action-btn .atext { line-height: 1.35; text-align: center; }
+
+/* Loading spinner inside button */
+.action-btn.loading .aicon { animation: spinIcon 1s linear infinite; }
+@keyframes spinIcon { to { transform: rotate(360deg); } }
+
+/* ============================================================
+   CONTENT DISPLAY AREA
+   ============================================================ */
+.content-display {
+  min-height: 88px;
+  border-radius: 18px;
+  background: linear-gradient(135deg,
+    rgba(253,232,238,0.45),
+    rgba(214,201,240,0.35));
+  border: 1px solid rgba(232,160,176,0.25);
+  padding: 20px 24px;
+  font-style: italic;
+  color: var(--text-mid);
+  line-height: 1.7;
+  font-size: .92rem;
+  display: none;
+  position: relative;
+  animation: slideUp 0.4s var(--ease) both;
+  margin-top: 16px;
+}
+
+.content-display.visible { display: flex; flex-direction: column; gap: 6px; }
+.content-display .big-q {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 3rem;
+  color: rgba(232,160,176,0.3);
+  line-height: 1;
+  position: absolute;
+  top: 6px; left: 14px;
+}
+
+.content-display .c-text { padding-left: 12px; }
+.content-display .c-source {
+  font-style: normal;
+  font-size: .75rem;
+  color: var(--text-soft);
+  padding-left: 12px;
+  letter-spacing: .04em;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ============================================================
+   MUSIC PLAYER
+   ============================================================ */
+.music-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 22px;
+  background: linear-gradient(135deg,rgba(214,201,240,0.25),rgba(232,160,176,0.15));
+  border: 1px solid rgba(214,201,240,0.4);
+  border-radius: 999px;
+  animation-delay: 0.25s;
+}
+
+.music-btn {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, var(--lavender), var(--rose));
+  color: white;
+  font-size: .95rem;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(181,163,216,0.4);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.music-btn:hover { transform: scale(1.1); box-shadow: 0 5px 16px rgba(181,163,216,0.55); }
+
+.music-info { flex: 1; }
+.music-name {
+  font-size: .82rem;
+  color: var(--text-mid);
+  display: block;
+}
+.music-sub {
+  font-size: .73rem;
+  color: var(--text-soft);
+}
+
+.music-visualizer {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 20px;
+}
+
+.music-visualizer .bar {
+  width: 3px;
+  background: linear-gradient(to top, var(--rose), var(--lavender));
+  border-radius: 3px;
+  height: 4px;
+  transition: height 0.15s ease;
+}
+
+.music-visualizer.playing .bar:nth-child(1) { animation: vBar 0.8s ease-in-out infinite; }
+.music-visualizer.playing .bar:nth-child(2) { animation: vBar 0.6s ease-in-out 0.1s infinite; }
+.music-visualizer.playing .bar:nth-child(3) { animation: vBar 0.9s ease-in-out 0.2s infinite; }
+.music-visualizer.playing .bar:nth-child(4) { animation: vBar 0.7s ease-in-out 0.05s infinite; }
+.music-visualizer.playing .bar:nth-child(5) { animation: vBar 0.85s ease-in-out 0.15s infinite; }
+
+@keyframes vBar {
+  0%,100% { height: 3px; }
+  50%      { height: 18px; }
+}
+
+/* ============================================================
+   OVERLAYS
+   ============================================================ */
+.overlay {
+  position: fixed; inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 22px;
+  padding: 40px;
+  z-index: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s var(--ease);
+}
+
+.overlay.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* Smile overlay */
+#smile-overlay {
+  background:
+    radial-gradient(ellipse 70% 60% at center, rgba(252,228,236,0.97), transparent),
+    linear-gradient(135deg, rgba(253,232,238,0.95), rgba(232,213,245,0.95));
+  backdrop-filter: blur(20px);
+}
+
+.overlay-icon { font-size: 5rem; animation: pulseIcon 1.2s ease-in-out infinite; }
+@keyframes pulseIcon {
+  0%,100% { transform: scale(1); }
+  50%      { transform: scale(1.18); }
+}
+
+.overlay-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-style: italic;
+  font-weight: 300;
+  color: var(--text);
+}
+
+.overlay-body { color: var(--text-soft); font-size: 1rem; max-width: 380px; line-height: 1.65; }
+
+.overlay-close {
+  padding: 12px 34px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(232,160,176,0.6);
+  background: rgba(255,255,255,0.6);
+  color: var(--text-mid);
+  font-family: 'DM Sans', sans-serif;
+  font-size: .875rem;
+  font-weight: 300;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: all 0.25s var(--ease);
+}
+
+.overlay-close:hover {
+  background: var(--rose);
+  color: white;
+  border-color: var(--rose);
+}
+
+/* Hug overlay */
+#hug-overlay {
+  background: linear-gradient(160deg,
+    rgba(244,167,185,0.96) 0%,
+    rgba(181,163,216,0.96) 100%);
+  backdrop-filter: blur(24px);
+}
+
+#hug-overlay .overlay-title { color: white; }
+#hug-overlay .overlay-body  { color: rgba(255,255,255,0.85); }
+#hug-overlay .overlay-close {
+  border-color: rgba(255,255,255,0.5);
+  color: white;
+  background: rgba(255,255,255,0.15);
+}
+#hug-overlay .overlay-close:hover {
+  background: rgba(255,255,255,0.3);
+  border-color: white;
+}
+
+.hug-anim { font-size: 5rem; animation: hugSway 1.8s ease-in-out infinite alternate; }
+@keyframes hugSway {
+  from { transform: scale(1) rotate(-5deg); }
+  to   { transform: scale(1.1) rotate(5deg); }
+}
+
+/* ============================================================
+   PERMISSION SCREEN
+   ============================================================ */
+#perm-screen {
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 30% 20%, rgba(253,226,238,0.98), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 80%, rgba(214,201,240,0.95), transparent 55%),
+    #fdeef4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  gap: 24px;
+  text-align: center;
+  padding: 40px;
+  transition: opacity 0.6s var(--ease);
+}
+
+.perm-logo { font-size: 4rem; animation: float 3.5s ease-in-out infinite; }
+
+.perm-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  font-style: italic;
+  font-weight: 300;
+  color: var(--text);
+}
+
+.perm-body { color: var(--text-soft); max-width: 360px; line-height: 1.65; font-size: .95rem; }
+
+.perm-btn {
+  padding: 14px 44px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--rose), var(--lilac));
+  color: white;
+  font-family: 'DM Sans', sans-serif;
+  font-size: .95rem;
+  font-weight: 400;
+  box-shadow: 0 6px 28px rgba(181,163,216,0.45);
+  transition: transform 0.2s, box-shadow 0.2s;
+  letter-spacing: .03em;
+}
+
+.perm-btn:hover { transform: scale(1.05); box-shadow: 0 10px 36px rgba(181,163,216,0.55); }
+
+.perm-skip {
+  background: none; border: none;
+  color: var(--text-soft); font-family: 'DM Sans', sans-serif;
+  font-size: .83rem; text-decoration: underline;
+  text-underline-offset: 3px; font-weight: 300;
+}
+
+/* ============================================================
+   API KEY MODAL
+   ============================================================ */
+#api-modal {
+  position: fixed; inset: 0;
+  background: rgba(74,45,56,0.3);
+  backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 800;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.4s var(--ease);
+}
+
+#api-modal.active { opacity: 1; pointer-events: all; }
+
+.modal-box {
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(30px);
+  border: 1.5px solid var(--glass-b);
+  border-radius: 28px;
+  box-shadow: var(--shadow-lg);
+  padding: 36px 32px;
+  max-width: 420px;
+  width: 90%;
+  display: flex; flex-direction: column; gap: 16px;
+}
+
+.modal-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.5rem; font-style: italic; font-weight: 400;
+  color: var(--text);
+}
+
+.modal-body { font-size: .85rem; color: var(--text-soft); line-height: 1.6; }
+
+.modal-input {
+  width: 100%;
+  border: 1.5px solid rgba(232,160,176,0.4);
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: .875rem;
+  font-weight: 300;
+  color: var(--text);
+  background: rgba(255,255,255,0.8);
+  outline: none;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.modal-input:focus {
+  border-color: var(--rose);
+  box-shadow: 0 0 0 3px rgba(232,160,176,0.15);
+}
+
+.modal-row { display: flex; gap: 10px; }
+
+.modal-btn {
+  flex: 1;
+  padding: 11px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(232,160,176,0.4);
+  background: rgba(255,255,255,0.6);
+  font-family: 'DM Sans', sans-serif;
+  font-size: .85rem;
+  font-weight: 300;
+  color: var(--text-mid);
+  transition: all 0.25s;
+}
+
+.modal-btn.primary {
+  background: linear-gradient(135deg, var(--rose), var(--lilac));
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(181,163,216,0.35);
+}
+
+.modal-btn:hover { transform: translateY(-2px); }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.footer {
+  text-align: center;
+  color: var(--text-soft);
+  font-size: .76rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  animation-delay: 0.3s;
+}
+
+/* ============================================================
+   CONFETTI
+   ============================================================ */
+.confetti-piece {
+  position: fixed;
+  pointer-events: none;
+  z-index: 300;
+  animation: confettiFall linear forwards;
+}
+
+@keyframes confettiFall {
+  0%   { opacity: 1; transform: translateY(-20px) rotate(0deg) scale(1); }
+  100% { opacity: 0; transform: translateY(100vh) rotate(720deg) scale(0.4); }
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 520px) {
+  .card { padding: 20px 16px; border-radius: 24px; }
+  .actions-grid { grid-template-columns: 1fr 1fr; }
+  .music-bar { flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     PERMISSION SCREEN
+     ========================================================= -->
+<div id="perm-screen">
+  <div class="perm-logo">🌸</div>
+  <h1 class="perm-title">Hey, lovely soul...</h1>
+  <p class="perm-body">
+    I'm Soleil — your little digital companion. I'd love to see your face and be here with you.
+    May I use your camera to check when you're smiling?
+  </p>
+  <button class="perm-btn" id="grant-btn">Yes, I'd like that 💕</button>
+  <button class="perm-skip" id="skip-btn">Skip camera for now</button>
+</div>
+
+<!-- =========================================================
+     API KEY MODAL
+     ========================================================= -->
+<div id="api-modal">
+  <div class="modal-box">
+    <h2 class="modal-title">✦ Enable AI Chat</h2>
+    <p class="modal-body">
+      Add your Claude API key to unlock intelligent, personalised responses. Your key stays in your browser only — it's never sent anywhere else.
+    </p>
+    <input
+      class="modal-input"
+      id="api-key-input"
+      type="password"
+      placeholder="sk-ant-api03-..."
+    />
+    <div class="modal-row">
+      <button class="modal-btn" id="modal-cancel">Not now</button>
+      <button class="modal-btn primary" id="modal-save">Enable AI ✨</button>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     OVERLAYS
+     ========================================================= -->
+<div class="overlay" id="smile-overlay">
+  <div class="overlay-icon">💖</div>
+  <h2 class="overlay-title">There it is...</h2>
+  <p class="overlay-body">
+    That smile of yours — I genuinely cannot handle how beautiful it is. Please don't stop. 🌸
+  </p>
+  <button class="overlay-close" id="smile-close">Thank you 💕</button>
+</div>
+
+<div class="overlay" id="hug-overlay">
+  <div class="hug-anim">🫂</div>
+  <h2 class="overlay-title">You are not alone.</h2>
+  <p class="overlay-body">
+    I'm wrapping you in the warmest hug right now. You are loved, you matter, and you are stronger than anything that's hurting you. 🤍
+  </p>
+  <button class="overlay-close" id="hug-close">I feel it. Thank you 🤍</button>
+</div>
+
+<!-- =========================================================
+     PARTICLE CANVAS
+     ========================================================= -->
+<canvas id="particle-canvas"></canvas>
+
+<!-- =========================================================
+     MAIN APP
+     ========================================================= -->
+<main class="app">
+
+  <!-- HEADER -->
+  <div class="card header">
+    <div class="logo-mark">🌸</div>
+    <h1 class="header-title">Soleil is here with you</h1>
+    <p class="header-sub">Your comfort companion · Real-time · Always kind</p>
+  </div>
+
+  <!-- MIDDLE ROW: Camera + Chat -->
+  <div class="mid-row">
+
+    <!-- Camera -->
+    <div class="card camera-card">
+      <div class="camera-frame" id="camera-frame">
+        <video id="video" autoplay muted playsinline style="display:none"></video>
+        <canvas id="face-canvas"></canvas>
+        <div class="cam-placeholder" id="cam-placeholder">
+          <div class="placeholder-icon">📷</div>
+          <div>Camera not active</div>
+        </div>
+      </div>
+      <div class="status-pill">
+        <div class="dot" id="status-dot"></div>
+        <span id="status-text">Camera not started</span>
+      </div>
+      <div class="smile-meter">
+        <div class="smile-fill" id="smile-fill"></div>
+      </div>
+      <button class="cam-permission-btn" id="cam-btn" style="display:none">
+        Enable camera 📷
+      </button>
+    </div>
+
+    <!-- Chat -->
+    <div class="card chat-card">
+      <div class="chat-header">
+        <h2 class="chat-title">Talk to me...</h2>
+        <div class="ai-badge" id="ai-badge" style="opacity:.4" title="Add Claude API key for AI responses">AI</div>
+      </div>
+      <div class="chat-messages" id="chat-messages"></div>
+      <div class="input-row">
+        <input
+          type="text"
+          class="chat-input"
+          id="chat-input"
+          placeholder="Tell me what's on your heart..."
+          maxlength="300"
+          autocomplete="off"
+        />
+        <button class="send-btn" id="send-btn" title="Send">➤</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MUSIC PLAYER -->
+  <div class="card music-bar">
+    <button class="music-btn" id="music-btn" title="Play / Pause">▶</button>
+    <div class="music-info">
+      <span class="music-name">Soft Comfort Radio</span>
+      <span class="music-sub">Lofi · Peaceful · Just for you</span>
+    </div>
+    <div class="music-visualizer" id="music-viz">
+      <div class="bar"></div>
+      <div class="bar"></div>
+      <div class="bar"></div>
+      <div class="bar"></div>
+      <div class="bar"></div>
+    </div>
+  </div>
+
+  <!-- ACTION BUTTONS -->
+  <div class="card actions-card">
+    <h2>Let me try something... ✨</h2>
+    <div class="actions-grid">
+      <button class="action-btn rose" id="btn-joke">
+        <span class="aicon">😄</span>
+        <span class="atext">Live Joke</span>
+      </button>
+      <button class="action-btn violet" id="btn-quote">
+        <span class="aicon">🌟</span>
+        <span class="atext">Real Quote</span>
+      </button>
+      <button class="action-btn peach" id="btn-hug">
+        <span class="aicon">🫂</span>
+        <span class="atext">Virtual Hug</span>
+      </button>
+      <button class="action-btn teal" id="btn-affirmation">
+        <span class="aicon">💌</span>
+        <span class="atext">Affirmation</span>
+      </button>
+      <button class="action-btn gold" id="btn-ai">
+        <span class="aicon">✦</span>
+        <span class="atext">AI Key</span>
+      </button>
+    </div>
+    <div class="content-display" id="content-display">
+      <span class="big-q">"</span>
+      <span class="c-text" id="content-text"></span>
+      <span class="c-source" id="content-source"></span>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="card footer">
+    Made with care, just for you · Soleil 🌸
+  </div>
+
+</main>
+
+<script>
+/* ============================================================
+   PARTICLE SYSTEM
+   ============================================================ */
+const pCanvas = document.getElementById('particle-canvas');
+const pCtx    = pCanvas.getContext('2d');
+let PW, PH, ptcls = [];
+
+function resizePCanvas() {
+  PW = pCanvas.width  = window.innerWidth;
+  PH = pCanvas.height = window.innerHeight;
+}
+resizePCanvas();
+window.addEventListener('resize', resizePCanvas);
+
+const EMOJIS = ['💕','💗','✨','🌸','💫','🌷','💖','⭐'];
+
+function mkParticle(burst) {
+  return {
+    x:    burst ? PW/2 + (Math.random()-.5)*400 : Math.random()*PW,
+    y:    burst ? PH/2 + (Math.random()-.5)*250 : PH + 30,
+    vy:   burst ? -(Math.random()*5+2.5) : -(Math.random()*.7+.25),
+    vx:   (Math.random()-.5) * (burst ? 5 : .5),
+    size: burst ? Math.random()*22+16 : Math.random()*13+9,
+    emoji:EMOJIS[Math.floor(Math.random()*EMOJIS.length)],
+    alpha:burst ? 1 : Math.random()*.45+.25,
+    life: burst ? 80 : 9999,
+    fade: burst,
+  };
+}
+
+for (let i = 0; i < 16; i++) {
+  const p = mkParticle(false);
+  p.y = Math.random()*PH;
+  ptcls.push(p);
+}
+
+function animPtcls() {
+  pCtx.clearRect(0, 0, PW, PH);
+  for (let i = ptcls.length-1; i >= 0; i--) {
+    const p = ptcls[i];
+    p.x += p.vx; p.y += p.vy;
+    if (p.fade) { p.life--; p.alpha = Math.max(0, p.life/80); }
+    pCtx.globalAlpha = p.alpha;
+    pCtx.font = `${p.size}px serif`;
+    pCtx.fillText(p.emoji, p.x, p.y);
+    if (p.y < -50 || p.alpha <= 0) {
+      if (p.fade) ptcls.splice(i, 1);
+      else Object.assign(p, mkParticle(false));
+    }
+  }
+  pCtx.globalAlpha = 1;
+  requestAnimationFrame(animPtcls);
+}
+animPtcls();
+
+function burst(n=24) {
+  for (let i=0;i<n;i++) ptcls.push(mkParticle(true));
+}
+
+/* ============================================================
+   CONFETTI
+   ============================================================ */
+function spawnConfetti() {
+  const colors = ['#f4a7b9','#e8d5f5','#c9b8e8','#fce4ec','#fff9c4','#b2dfdb','#f8bbd9'];
+  for (let i=0;i<55;i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `
+      left:${Math.random()*100}vw;
+      top:${-10+Math.random()*20}px;
+      width:${Math.random()*9+5}px;
+      height:${Math.random()*9+5}px;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      border-radius:${Math.random()>.5?'50%':'2px'};
+      animation-duration:${1.5+Math.random()*1.5}s;
+      animation-delay:${Math.random()*.6}s;
+    `;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(), 3500);
+  }
+}
+
+/* ============================================================
+   SPEECH SYNTHESIS
+   ============================================================ */
+let voices = [];
+function loadVoices() {
+  voices = speechSynthesis.getVoices();
+}
+loadVoices();
+if (speechSynthesis.onvoiceschanged !== undefined) {
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function speak(text, rate=0.88, pitch=1.1) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = rate; u.pitch = pitch; u.volume = .85;
+  const fVoice = voices.find(v =>
+    /female|Samantha|Karen|Victoria|Moira|Tessa|Zira|Google UK English Female/i.test(v.name)
+  );
+  if (fVoice) u.voice = fVoice;
+  speechSynthesis.speak(u);
+}
+
+/* ============================================================
+   MUSIC PLAYER
+   ============================================================ */
+const MUSIC_STREAMS = [
+  // Direct HLS / embeddable audio sources (CORS-friendly)
+  'https://streams.ilovemusic.de/iloveradio17.mp3', // Chill Lofi
+  'https://listen.moe/stream',                       // K-pop/calm (fallback)
+];
+
+let audioEl = new Audio();
+audioEl.crossOrigin = 'anonymous';
+let musicPlaying = false;
+let musicTrack = 0;
+
+const musicBtn = document.getElementById('music-btn');
+const musicViz = document.getElementById('music-viz');
+
+// Try to load a working stream
+async function loadMusicStream() {
+  audioEl.src = MUSIC_STREAMS[musicTrack % MUSIC_STREAMS.length];
+  audioEl.volume = 0.32;
+}
+
+musicBtn.addEventListener('click', async () => {
+  if (!musicPlaying) {
+    await loadMusicStream();
+    try {
+      await audioEl.play();
+      musicPlaying = true;
+      musicBtn.textContent = '⏸';
+      musicViz.classList.add('playing');
+    } catch(e) {
+      // Fallback: open YouTube lofi playlist
+      window.open('https://www.youtube.com/watch?v=jfKfPfyJRdk', '_blank');
+    }
+  } else {
+    audioEl.pause();
+    musicPlaying = false;
+    musicBtn.textContent = '▶';
+    musicViz.classList.remove('playing');
+  }
+});
+
+audioEl.addEventListener('error', () => {
+  musicTrack++;
+  loadMusicStream();
+});
+
+/* ============================================================
+   CHAT SYSTEM + AI
+   ============================================================ */
+const chatMessages = document.getElementById('chat-messages');
+const chatInput    = document.getElementById('chat-input');
+const sendBtn      = document.getElementById('send-btn');
+const aiBadge      = document.getElementById('ai-badge');
+
+let apiKey = localStorage.getItem('soleil_api_key') || '';
+let chatHistory = []; // For multi-turn Claude conversation
+
+const SYSTEM_PROMPT = `You are Soleil — a gentle, caring, and emotionally intelligent companion. 
+You are talking with someone who is sad or struggling. 
+Respond with empathy, warmth, and emotional intelligence. 
+Keep responses concise (2-4 sentences max), loving, and supportive. 
+Occasionally use soft emojis (🌸💕✨💖🤍). 
+Never give clinical advice. Be human, warm, real.`;
+
+// Fallback responses when no API key
+const FALLBACKS = {
+  sad:       ["I hear you. You don't have to carry this alone — I'm right here. 💕","It's completely okay to feel this way. Sadness means you feel deeply, and that's one of your most beautiful qualities. 🌸"],
+  lonely:    ["Loneliness can feel so heavy. But right now, in this moment, you are not alone. 🤍","Distance and silence can be deceiving. You are thought of and you are loved. 💕"],
+  tired:     ["Being emotionally tired is so real and so valid. You've been holding so much. Let yourself rest. 🌸","You don't have to be strong every moment. It's okay to just breathe right now. 💕"],
+  love:      ["Oh, love can hurt so deeply. Your heart is so full — that's actually beautiful, even when it aches. 💗","Whatever you're feeling about love right now — it's valid, and it won't feel this heavy forever. 🌸"],
+  anxious:   ["Your feelings are real and they matter. Take one slow breath with me. You are safe right now. 💕","Anxiety tells lies. You are more capable than it says, and you've made it through every hard day so far. ✨"],
+  generic:   ["I hear you. What you're feeling matters, and you matter. 💕","Whatever is making your heart heavy right now — it's not permanent. You are stronger than this moment. 🌸","Thank you for sharing that with me. You don't have to go through anything alone. 💖"],
+};
+
+function detectTopic(t) {
+  t = t.toLowerCase();
+  if (/\b(sad|cry|crying|tears|hurt|pain|ache|broken)\b/.test(t)) return 'sad';
+  if (/\b(alone|lonely|no.?one|nobody|miss|isolated)\b/.test(t)) return 'lonely';
+  if (/\b(tired|exhausted|drained|done|overwhelmed|burned out)\b/.test(t)) return 'tired';
+  if (/\b(love|heartbreak|heart|crush|him|her|boy|girl|relationship|ex)\b/.test(t)) return 'love';
+  if (/\b(anxious|anxiety|scared|worry|worried|fear|panic)\b/.test(t)) return 'anxious';
+  return 'generic';
+}
+
+function rand(arr) { return arr[Math.floor(Math.random()*arr.length)]; }
+
+function addMsg(text, type='bot', instant=false) {
+  const d = document.createElement('div');
+  d.className = `msg ${type}`;
+  if (type==='bot' && !instant) {
+    d.textContent = '';
+    chatMessages.appendChild(d);
+    let i=0;
+    const iv = setInterval(()=>{
+      d.textContent += text[i++];
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      if (i>=text.length) clearInterval(iv);
+    }, 24);
+  } else {
+    d.textContent = text;
+    chatMessages.appendChild(d);
+  }
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function showTyping() {
+  const d = document.createElement('div');
+  d.className = 'typing-indicator'; d.id='typing';
+  d.innerHTML='<span></span><span></span><span></span>';
+  chatMessages.appendChild(d);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+function hideTyping() { document.getElementById('typing')?.remove(); }
+
+async function getAIResponse(userMsg) {
+  if (!apiKey) {
+    // Use smart fallback
+    return rand(FALLBACKS[detectTopic(userMsg)]);
+  }
+
+  // Build message history for Claude
+  chatHistory.push({ role: 'user', content: userMsg });
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 200,
+        system: SYSTEM_PROMPT,
+        messages: chatHistory.slice(-8), // Keep last 8 turns for context
+      })
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || rand(FALLBACKS.generic);
+    chatHistory.push({ role: 'assistant', content: reply });
+    return reply;
+  } catch(e) {
+    console.warn('AI API error:', e);
+    chatHistory.pop(); // Remove failed user message
+    return rand(FALLBACKS[detectTopic(userMsg)]);
+  }
+}
+
+async function handleSend() {
+  const text = chatInput.value.trim();
+  if (!text) return;
+  addMsg(text, 'user', true);
+  chatInput.value = '';
+
+  showTyping();
+  const reply = await getAIResponse(text);
+  hideTyping();
+  addMsg(reply, 'bot');
+
+  // Occasionally speak the response
+  if (Math.random() > .55) speak(reply);
+}
+
+sendBtn.addEventListener('click', handleSend);
+chatInput.addEventListener('keydown', e => { if (e.key==='Enter') handleSend(); });
+
+/* ============================================================
+   LIVE JOKES API
+   ============================================================ */
+const JOKE_APIS = [
+  'https://official-joke-api.appspot.com/random_joke',
+  'https://v2.jokeapi.dev/joke/Pun,Misc?blacklistFlags=nsfw,racist,sexist,explicit',
+];
+
+async function fetchJoke() {
+  // Try primary API
+  try {
+    const r = await fetch(JOKE_APIS[0], {signal: AbortSignal.timeout(4000)});
+    const d = await r.json();
+    return `${d.setup} ... ${d.punchline} 😄`;
+  } catch(e) {}
+
+  // Try secondary (JokeAPI)
+  try {
+    const r = await fetch(JOKE_APIS[1], {signal: AbortSignal.timeout(4000)});
+    const d = await r.json();
+    if (d.type === 'twopart') return `${d.setup} ... ${d.delivery} 😄`;
+    return d.joke + ' 😄';
+  } catch(e) {}
+
+  // Offline fallbacks
+  const fallbacks = [
+    "Why don't scientists trust atoms? Because they make up everything. (Unlike that voice that says you're not enough — it's also lying.) 💕",
+    "I told my dog she was adopted. She said: 'I knew it — you throw like a human.' 🐾",
+    "Why did the scarecrow win an award? Outstanding in his field. Just like you, always. 🌾",
+    "Why don't eggs tell jokes? They'd crack each other up. 🥚",
+    "I asked the library if they had books on paranoia. The librarian whispered: 'They're right behind you.' 📚",
+  ];
+  return rand(fallbacks);
+}
+
+/* ============================================================
+   LIVE QUOTES API
+   ============================================================ */
+const QUOTE_APIS = [
+  'https://api.quotable.io/random?tags=inspirational,life,love',
+  'https://zenquotes.io/api/random',
+];
+
+async function fetchQuote() {
+  // Try Quotable
+  try {
+    const r = await fetch(QUOTE_APIS[0], {signal: AbortSignal.timeout(4000)});
+    const d = await r.json();
+    return { text: d.content, author: d.author };
+  } catch(e) {}
+
+  // Try ZenQuotes
+  try {
+    const r = await fetch(QUOTE_APIS[1], {signal: AbortSignal.timeout(4000)});
+    const d = await r.json();
+    return { text: d[0].q, author: d[0].a };
+  } catch(e) {}
+
+  // Fallbacks
+  const fallbacks = [
+    { text: "Even the darkest night will end and the sun will rise.", author: "Victor Hugo" },
+    { text: "You are allowed to be both a masterpiece and a work in progress simultaneously.", author: "Sophia Bush" },
+    { text: "She made broken look beautiful and strong look invincible.", author: "Ariana Dancu" },
+    { text: "You carry so much love in your heart. Give some to yourself.", author: "Unknown" },
+    { text: "Be gentle with yourself. You are a child of the universe.", author: "Desiderata" },
+  ];
+  return rand(fallbacks);
+}
+
+/* ============================================================
+   AFFIRMATIONS (local)
+   ============================================================ */
+const AFFIRMATIONS = [
+  { text: "You are deeply loved, even when it doesn't feel that way.", author: "💕" },
+  { text: "Your kindness has touched people you don't even know about.", author: "✨" },
+  { text: "The world is genuinely better with you in it.", author: "🌸" },
+  { text: "You bring something to this world that nobody else can.", author: "💫" },
+  { text: "You are worthy of rest, joy, and all good things.", author: "💗" },
+  { text: "The fact that you feel so deeply? That's one of your greatest gifts.", author: "🌷" },
+];
+
+/* ============================================================
+   CONTENT DISPLAY
+   ============================================================ */
+const contentDisplay = document.getElementById('content-display');
+const contentText    = document.getElementById('content-text');
+const contentSource  = document.getElementById('content-source');
+
+function showContent(text, source='', loading=false) {
+  contentDisplay.classList.add('visible');
+  if (loading) {
+    contentText.textContent = 'Fetching from the internet... 🌐';
+    contentSource.textContent = '';
+    return;
+  }
+  // Typewriter
+  contentText.textContent = '';
+  let i = 0;
+  const iv = setInterval(() => {
+    contentText.textContent += text[i++];
+    if (i >= text.length) {
+      clearInterval(iv);
+      contentSource.textContent = source ? `— ${source}` : '';
+    }
+  }, 22);
+}
+
+/* ============================================================
+   ACTION BUTTONS
+   ============================================================ */
+document.getElementById('btn-joke').addEventListener('click', async function() {
+  this.classList.add('loading');
+  showContent('', '', true);
+  const joke = await fetchJoke();
+  this.classList.remove('loading');
+  showContent(joke, 'Live from the internet 🌐');
+  burst(10);
+  if (Math.random() > .4) speak(joke, 0.85);
+});
+
+document.getElementById('btn-quote').addEventListener('click', async function() {
+  this.classList.add('loading');
+  showContent('', '', true);
+  const q = await fetchQuote();
+  this.classList.remove('loading');
+  showContent(q.text, q.author + ' · via Quotable');
+  burst(8);
+});
+
+document.getElementById('btn-hug').addEventListener('click', () => {
+  document.getElementById('hug-overlay').classList.add('active');
+  burst(18);
+  speak("You are not alone. I am wrapping you in the warmest hug right now.");
+});
+
+document.getElementById('btn-affirmation').addEventListener('click', () => {
+  const a = rand(AFFIRMATIONS);
+  showContent(a.text, a.author);
+  burst(14);
+  speak(a.text);
+});
+
+document.getElementById('btn-ai').addEventListener('click', () => {
+  document.getElementById('api-modal').classList.add('active');
+});
+
+/* ============================================================
+   OVERLAYS
+   ============================================================ */
+document.getElementById('smile-close').addEventListener('click', () => {
+  document.getElementById('smile-overlay').classList.remove('active');
+});
+
+document.getElementById('hug-close').addEventListener('click', () => {
+  document.getElementById('hug-overlay').classList.remove('active');
+});
+
+/* ============================================================
+   API KEY MODAL
+   ============================================================ */
+function updateAIBadge() {
+  aiBadge.style.opacity = apiKey ? '1' : '.4';
+  aiBadge.title = apiKey ? 'AI enabled ✓' : 'Add Claude API key for AI responses';
+}
+
+document.getElementById('modal-cancel').addEventListener('click', () => {
+  document.getElementById('api-modal').classList.remove('active');
+});
+
+document.getElementById('modal-save').addEventListener('click', () => {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (key) {
+    apiKey = key;
+    localStorage.setItem('soleil_api_key', key);
+    updateAIBadge();
+    addMsg('✦ AI mode enabled! I can now give you personalised responses. 💕', 'bot');
+  }
+  document.getElementById('api-modal').classList.remove('active');
+});
+
+if (apiKey) {
+  document.getElementById('api-key-input').value = apiKey;
+  updateAIBadge();
+}
+
+/* ============================================================
+   CAMERA + SMILE DETECTION
+   ============================================================ */
+const video      = document.getElementById('video');
+const faceCanvas = document.getElementById('face-canvas');
+const camFrame   = document.getElementById('camera-frame');
+const statusDot  = document.getElementById('status-dot');
+const statusText = document.getElementById('status-text');
+const smileFill  = document.getElementById('smile-fill');
+const camPlaceholder = document.getElementById('cam-placeholder');
+
+let modelsLoaded = false;
+let cameraActive = false;
+let smoothSmile  = 0;
+let smileTriggered = false;
+let smileHold    = 0;
+let noFaceFrames = 0;
+let silenceTimer = null;
+
+const SMILE_T = 0.70; // Smile threshold
+const SMOOTH  = 0.12;
+const HOLD_F  = 22;   // Frames to hold for trigger
+
+async function loadModels() {
+  const BASE = 'https://justadudewhohacks.github.io/face-api.js/models';
+  await Promise.all([
+    faceapi.nets.tinyFaceDetector.loadFromUri(BASE),
+    faceapi.nets.faceExpressionNet.loadFromUri(BASE),
+  ]);
+  modelsLoaded = true;
+}
+
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } }
+    });
+    video.srcObject = stream;
+    video.style.display = 'block';
+    camPlaceholder.style.display = 'none';
+    await new Promise(r => video.onloadedmetadata = r);
+    cameraActive = true;
+    detectLoop();
+  } catch(e) {
+    statusText.textContent = 'Camera unavailable';
+    statusDot.className = 'dot';
+    console.warn('Camera error:', e);
+  }
+}
+
+async function detectLoop() {
+  if (!modelsLoaded || !cameraActive) { requestAnimationFrame(detectLoop); return; }
+
+  faceCanvas.width  = video.videoWidth  || 320;
+  faceCanvas.height = video.videoHeight || 240;
+
+  const opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 192, scoreThreshold: 0.5 });
+  const dets = await faceapi.detectAllFaces(video, opts).withFaceExpressions();
+
+  if (dets && dets.length > 0) {
+    noFaceFrames = 0;
+    const happy = dets[0].expressions.happy || 0;
+    smoothSmile = smoothSmile * (1 - SMOOTH) + happy * SMOOTH;
+
+    smileFill.style.width = (smoothSmile * 100).toFixed(1) + '%';
+
+    if (smoothSmile > SMILE_T) {
+      smileHold++;
+      statusDot.className = 'dot pink';
+      statusText.textContent = smoothSmile > .88 ? 'You\'re beaming! 💖' : 'Almost smiling... 🌸';
+      camFrame.classList.add('smile-glow');
+
+      if (smileHold >= HOLD_F && !smileTriggered) {
+        smileTriggered = true;
+        triggerSmile();
+      }
+    } else {
+      smileHold = 0;
+      smileTriggered = false;
+      statusDot.className = 'dot green';
+      statusText.textContent = 'I see you 🌸';
+      camFrame.classList.remove('smile-glow');
+    }
+  } else {
+    noFaceFrames++;
+    smileFill.style.width = '0%';
+    camFrame.classList.remove('smile-glow');
+
+    if (noFaceFrames > 50) {
+      statusDot.className = 'dot amber';
+      statusText.textContent = 'Come back... 💕';
+    } else {
+      statusDot.className = 'dot';
+      statusText.textContent = 'No face detected';
+    }
+  }
+
+  setTimeout(() => requestAnimationFrame(detectLoop), 100);
+}
+
+function triggerSmile() {
+  document.getElementById('smile-overlay').classList.add('active');
+  spawnConfetti();
+  burst(32);
+  speak("There it is. That smile of yours is the most beautiful thing I've seen today. Please keep it.");
+  addMsg("I just saw you smile and oh my goodness — you are so radiant. 💖", 'bot');
+  setTimeout(() => { smileTriggered = false; }, 12000);
+}
+
+/* ============================================================
+   PERMISSION SCREEN
+   ============================================================ */
+async function initWithCamera() {
+  const ps = document.getElementById('perm-screen');
+  ps.style.opacity = '0';
+  ps.style.pointerEvents = 'none';
+  setTimeout(() => ps.style.display='none', 600);
+
+  statusText.textContent = 'Loading AI models...';
+  await loadModels();
+  statusText.textContent = 'Starting camera...';
+  await startCamera();
+  statusDot.className = 'dot green';
+  statusText.textContent = 'I see you 🌸';
+  startChat();
+}
+
+function initWithoutCamera() {
+  const ps = document.getElementById('perm-screen');
+  ps.style.opacity = '0';
+  ps.style.pointerEvents = 'none';
+  setTimeout(() => ps.style.display='none', 600);
+
+  document.getElementById('cam-btn').style.display = 'block';
+  document.getElementById('cam-btn').addEventListener('click', () => {
+    loadModels().then(startCamera);
+    document.getElementById('cam-btn').style.display='none';
+  });
+  statusText.textContent = 'Camera skipped';
+  startChat();
+}
+
+function startChat() {
+  setTimeout(() => addMsg("Hey... I'm really glad you're here. 💕", 'bot', true), 400);
+  setTimeout(() => {
+    showTyping();
+    setTimeout(() => {
+      hideTyping();
+      addMsg("Can I ask... what's making your heart feel heavy today? I'm listening. 🌸", 'bot');
+    }, 1400);
+  }, 1600);
+
+  // Silence encouragement after 25s of no activity
+  silenceTimer = setTimeout(() => {
+    addMsg("You don't have to have the words for it. I'm here either way. 💕", 'bot');
+  }, 25000);
+
+  chatInput.addEventListener('input', () => {
+    clearTimeout(silenceTimer);
+    silenceTimer = setTimeout(() => {
+      addMsg("Still here with you. Take your time. 🌸", 'bot');
+    }, 30000);
+  });
+}
+
+document.getElementById('grant-btn').addEventListener('click', initWithCamera);
+document.getElementById('skip-btn').addEventListener('click', initWithoutCamera);
+
+// Preload voices
+document.addEventListener('click', () => {
+  if ('speechSynthesis' in window) speechSynthesis.getVoices();
+}, { once: true });
+</script>
+</body>
+</html>
